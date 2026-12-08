@@ -1,4 +1,7 @@
-const API_BASE = import.meta.env.VITE_API_BASE ?? "";
+const rawApiBase = (import.meta.env.VITE_API_BASE ?? "").trim().replace(/\/+$/, "");
+const API_BASE = rawApiBase && !/^https?:\/\//i.test(rawApiBase)
+  ? `https://${rawApiBase}`
+  : rawApiBase;
 
 const STORAGE_KEY = "examcracker.auth";
 
