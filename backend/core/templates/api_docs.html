@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExamCracker API Documentation</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --fg:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --border:#334155; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--fg); line-height:1.55; }
+  header { padding: 28px 24px; border-bottom:1px solid var(--border); background:linear-gradient(135deg,#0f172a,#1e3a8a); }
+  header h1 { margin:0 0 6px; font-size:26px; }
+  header p { margin:0; color:var(--muted); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px; }
+  section { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px 20px; margin-bottom:18px; }
+  h2 { margin:0 0 12px; font-size:19px; color:var(--accent); }
+  h3 { margin:16px 0 8px; font-size:15px; }
+  code { background:#0b1220; padding:2px 6px; border-radius:5px; font-size:13px; color:#fbbf24; }
+  pre { background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:12px; overflow:auto; font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .method { font-weight:700; }
+  .get { color:#4ade80; } .post { color:#60a5fa; } .patch { color:#fbbf24; } .delete { color:#f87171; }
+  .note { color:var(--muted); font-size:13px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ExamCracker API Documentation</h1>
+  <p>Base URL <code>/api</code> &middot; Auth: <code>Authorization: Bearer &lt;access_token&gt;</code> &middot; Django admin at <a href="/admin/">/admin/</a></p>
+</header>
+<main>
+  <section>
+    <h2>Overview</h2>
+    <p>REST API for the ExamCracker current-affairs &amp; competitive-exam preparation platform. All list endpoints are paginated (<code>page</code>, 20 per page) and return <code>{count, next, previous, results}</code>. Errors use <code>{"detail": "message"}</code> with 4xx/5xx status.</p>
+    <p class="note">Content notice: bundled question/current-affairs content is development sample data (<code>is_sample=True</code>, labelled <code>[SAMPLE]</code> / &ldquo;NOT REAL NEWS&rdquo;).</p>
+  </section>
+
+  <section>
+    <h2>Auth</h2>
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Notes</th></tr>
+      <tr><td class="method post">POST</td><td><code>/api/auth/register/</code></td><td><code>{username, email, password, first_name?, last_name?, language?, target_exam_id?}</code> &rarr; 201</td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/auth/login/</code></td><td><code>{username, password}</code> &rarr; <code>{access, refresh, user}</code></td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/auth/refresh/</code></td><td><code>{refresh}</code> &rarr; <code>{access, refresh}</code></td></tr>
+      <tr><td class="method get">GET/PATCH</td><td><code>/api/auth/profile/</code></td><td>current user</td></tr>
+      <tr><td class="method patch">PATCH</td><td><code>/api/auth/profile/student/</code></td><td><code>{target_exam_id?, daily_practice_target?, state?, ...}</code></td></tr>
+    </table>
+    <p class="note">Dev accounts: student <code>demo_student / student123</code>, admin <code>admin / admin123</code>.</p>
+  </section>
+
+  <section>
+    <h2>Taxonomy</h2>
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Query params</th></tr>
+      <tr><td class="method get">GET</td><td><code>/api/examinations/</code></td><td><code>?category=ssc|banking|civil_services|railways|defence|teaching|police|other</code>, <code>?search=</code></td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/subjects/</code></td><td><code>?examination=&lt;id&gt;</code></td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/topics/</code></td><td><code>?subject=&lt;id&gt;</code>, <code>?search=</code></td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/subtopics/</code></td><td><code>?topic=&lt;id&gt;</code></td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/question-types/</code> &middot; <code>/api/difficulty-levels/</code></td><td></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Question bank</h2>
+    <p>Students see only <code>status=published</code>; admins see all. Student serializers hide <code>is_correct</code>; admin detail includes correctness and explanations.</p>
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Notes</th></tr>
+      <tr><td class="method get">GET</td><td><code>/api/questions/</code></td><td>filters: <code>examination, subject, topic, subtopic, difficulty, type, language, date_from, date_to, current_affair, pyq, year, search</code></td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/questions/</code></td><td>admin create</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/questions/{id}/</code></td><td>practice-safe for students, full review for admins</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/questions/practice_pool/</code></td><td><code>?count=10..100</code> random published, or <code>?ids=1,2,3</code></td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/question-reports/</code></td><td><code>{question, reason, details?}</code></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Practice</h2>
+    <pre>POST /api/practice/submit/
+{"answers": [{"question": 12, "selected_options": [101], "time_spent_seconds": 25, "is_marked_for_review": false}]}</pre>
+    <p>&rarr; <code>{total_marks, correct, incorrect, unattempted, streak, results: [...]}</code> with full explanations after submit.</p>
+  </section>
+
+  <section>
+    <h2>Current affairs</h2>
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Notes</th></tr>
+      <tr><td class="method get">GET</td><td><code>/api/current-affairs/?date=YYYY-MM-DD</code></td><td>one day</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/current-affairs/?date_from=...&amp;date_to=...</code></td><td>range</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/current-affairs/?month=YYYY-MM</code></td><td>month practice sets</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/current-affairs/today/</code> &middot; <code>/archive/</code></td><td>today / <code>[{date, count}]</code></td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/current-affairs/</code></td><td>admin CMS</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Mock tests &amp; attempts</h2>
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Notes</th></tr>
+      <tr><td class="method get">GET</td><td><code>/api/mock-tests/</code></td><td><code>?examination=&lt;id&gt;</code>, <code>?subject=&lt;id&gt;</code></td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/mock-tests/{id}/start/</code></td><td>create/resume attempt</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/test-attempts/</code></td><td>my attempts</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/test-attempts/{id}/detail_full/</code></td><td>in-progress state or full review</td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/test-attempts/{id}/submit/</code></td><td>auto-marks expired; returns marks, accuracy, subject/topic breakdown, rank, percentile</td></tr>
+    </table>
+    <p class="note"><code>rank</code>/<code>percentile</code> are null unless &ge;5 completed attempts exist for that mock test.</p>
+  </section>
+
+  <section>
+    <h2>Dashboard &amp; revision</h2>
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Notes</th></tr>
+      <tr><td class="method get">GET</td><td><code>/api/dashboard/summary/</code></td><td>totals, accuracy, streaks, 14-day activity, strong/weak topics, recent results, recommendations</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/revision/incorrect/</code></td><td>incorrect notebook</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/revision/bookmarks/</code></td><td>bookmarked questions</td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/revision/toggle-bookmark/</code></td><td><code>{question}</code> &rarr; <code>{bookmarked: bool}</code></td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/revision/queue/</code></td><td>SM-2 spaced-repetition queue</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Admin</h2>
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Notes</th></tr>
+      <tr><td class="method get">GET</td><td><code>/api/admin/stats/</code></td><td>students, questions by status, open reports, answers today</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/admin/users/</code></td><td>latest 100 students + answer counts</td></tr>
+      <tr><td class="method get">GET</td><td><code>/api/admin/activity/</code></td><td>latest 100 admin activity rows</td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/admin/questions/{id}/set-status/</code></td><td><code>{status: draft|under_review|published|archived}</code></td></tr>
+      <tr><td class="method post">POST</td><td><code>/api/admin/questions/import-csv/</code></td><td>multipart <code>file=@questions.csv</code>, imported as <code>under_review</code></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Question types &amp; marking (seeded)</h2>
+    <table>
+      <tr><th>code</th><th>multiple</th><th>correct</th><th>negative</th><th>partial</th><th>partial/option</th></tr>
+      <tr><td><code>single_correct</code></td><td>no</td><td>1</td><td>0.25</td><td>off</td><td>&mdash;</td></tr>
+      <tr><td><code>multiple_correct</code></td><td>yes</td><td>2</td><td>0.5</td><td>on</td><td>0.5</td></tr>
+      <tr><td><code>true_false</code></td><td>no</td><td>1</td><td>0</td><td>off</td><td>&mdash;</td></tr>
+      <tr><td><code>assertion_reason</code></td><td>no</td><td>1</td><td>0.25</td><td>off</td><td>&mdash;</td></tr>
+      <tr><td><code>statement_based</code></td><td>no</td><td>1</td><td>0.25</td><td>off</td><td>&mdash;</td></tr>
+      <tr><td><code>fill_blank</code></td><td>no</td><td>1</td><td>0.25</td><td>off</td><td>&mdash;</td></tr>
+      <tr><td><code>match_following</code></td><td>no</td><td>1</td><td>0.25</td><td>off</td><td>&mdash;</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Health</h2>
+    <p><code>GET /api/health/</code> &rarr; <code>{status, service, database, redis}</code> (unauthenticated).</p>
+  </section>
+</main>
+</body>
+</html>

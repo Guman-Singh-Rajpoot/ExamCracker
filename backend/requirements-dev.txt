@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==8.4.2
+pytest-django==4.11.1
+ruff==0.14.0
+mypy==1.18.1
+locust==2.42.3
+pip-audit==2.9.0
