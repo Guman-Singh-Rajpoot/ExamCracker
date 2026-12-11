@@ -197,6 +197,8 @@ class MockTestViewSet(viewsets.ModelViewSet):
         existing = TestAttempt.objects.filter(student=request.user, mock_test=test, status='in_progress').first()
         if existing:
             return Response(attempt_payload(existing, request.user))
+        from ..subscription_permissions import check_monthly_mock_test_limit
+        check_monthly_mock_test_limit(request.user)
         questions = pick_questions(test, test.total_questions)
         if not questions:
             return Response({'detail': 'No published questions available for this test yet.'}, status=status.HTTP_400_BAD_REQUEST)

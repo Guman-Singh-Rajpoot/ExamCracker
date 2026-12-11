@@ -98,6 +98,10 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'core.tasks.prune_old_admin_activity',
         'schedule': 86400.0,
     },
+    'expire-subscriptions': {
+        'task': 'core.tasks.expire_subscriptions',
+        'schedule': 3600.0,
+    },
 }
 
 # Rate limiting for authentication endpoints (defense against brute force).
@@ -197,3 +201,8 @@ if not DEBUG:
 # Feature flags for optional integrations (see docs/ARCHITECTURE.md)
 AI_FEATURES_ENABLED = os.environ.get('AI_FEATURES_ENABLED', 'false').lower() == 'true'
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
+
+# Razorpay Payment Gateway (read from environment; never hardcode)
+RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
+RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
+RAZORPAY_WEBHOOK_SECRET = os.environ.get('RAZORPAY_WEBHOOK_SECRET', '')

@@ -14,6 +14,8 @@ from ..serializers import (
     QuestionReviewSerializer, UserProgressSerializer, TestAttemptListSerializer,
     MockTestSerializer,
 )
+from ..subscription_permissions import check_bookmark_limit
+)
 
 
 class DashboardSummaryView(APIView):
@@ -117,11 +119,13 @@ class BookmarkToggleView(APIView):
             question = Question.objects.get(id=question_id)
         except Question.DoesNotExist:
             return Response({'detail': 'Question not found.'}, status=404)
-        bookmark, created = Bookmark.objects.get_or_create(student=request.user, question=question)
-        if not created:
-            bookmark.delete()
-            return Response({'bookmarked': False})
-        return Response({'bookmarked': True}, status=201)
+        existing = Bookmark.objects.filter(student=request.user, question=question).first()
+        if existing:
+            existing.delete()
+            return Response({'bookmarked': False, 'question': question.id})
+        check_bookmark_limit(request.user)
+        Bookmark.objects.create(student=request.user, question=question)
+        return Response({'bookmarked': True, 'question': question.id}, status=201)
 
 
 class RevisionQueueView(APIView):

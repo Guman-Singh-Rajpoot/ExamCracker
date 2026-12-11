@@ -20,6 +20,8 @@ import Bookmarks from "./pages/Bookmarks";
 import Revision from "./pages/Revision";
 import Performance from "./pages/Performance";
 import Profile from "./pages/Profile";
+import Pricing from "./pages/Pricing";
+import Subscription from "./pages/Subscription";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 
 createRoot(document.getElementById("root")).render(
@@ -31,6 +33,7 @@ createRoot(document.getElementById("root")).render(
             <BrowserRouter>
               <Routes>
                 <Route path="/" element={<Landing />} />
+                <Route path="/pricing" element={<Pricing />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
                 <Route element={<RequireAuth />}>
@@ -51,6 +54,7 @@ createRoot(document.getElementById("root")).render(
                     <Route path="/revision" element={<Revision />} />
                     <Route path="/performance" element={<Performance />} />
                     <Route path="/profile" element={<Profile />} />
+                    <Route path="/subscription" element={<Subscription />} />
                     <Route element={<RequireAuth adminOnly />}>
                       <Route path="/admin" element={<AdminDashboard />} />
                     </Route>

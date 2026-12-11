@@ -40,3 +40,18 @@ def prune_old_admin_activity(days=90):
     deleted, _ = AdminActivity.objects.filter(created_at__lt=cutoff).delete()
     logger.info('prune_old_admin_activity removed %d row(s)', deleted)
     return deleted
+
+
+@shared_task(name='core.tasks.expire_subscriptions')
+def expire_subscriptions():
+    """Mark active paid subscriptions past their expiry_date as expired."""
+    from .models import UserSubscription
+
+    now = timezone.now()
+    updated = UserSubscription.objects.filter(
+        status='active',
+        expiry_date__isnull=False,
+        expiry_date__lte=now,
+    ).update(status='expired', updated_at=now)
+    logger.info('expire_subscriptions marked %d subscription(s) expired', updated)
+    return updated

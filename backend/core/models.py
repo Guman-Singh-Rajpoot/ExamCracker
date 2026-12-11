@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -374,3 +375,121 @@ class AdminActivity(models.Model):
 
     def __str__(self):
         return f"{self.user}: {self.action} {self.model_name}"
+
+
+class SubscriptionPlan(models.Model):
+    """Configurable subscription tier with admin-editable limits and feature flags."""
+    BILLING_CHOICES = [
+        ('monthly', 'Monthly'),
+    ]
+
+    code = models.SlugField(max_length=32, unique=True)
+    name = models.CharField(max_length=64)
+    tagline = models.CharField(max_length=160, blank=True)
+    description = models.TextField(blank=True)
+    price_inr = models.PositiveIntegerField(default=0)
+    billing_interval = models.CharField(max_length=16, choices=BILLING_CHOICES, default='monthly')
+    is_active = models.BooleanField(default=True)
+    is_popular = models.BooleanField(default=False)
+    is_best_value = models.BooleanField(default=False)
+    sort_order = models.PositiveIntegerField(default=0)
+    limits = models.JSONField(default=dict, blank=True)
+    features = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['sort_order', 'price_inr']
+
+    def __str__(self):
+        return f"{self.name} (₹{self.price_inr}/{self.billing_interval})"
+
+
+class UserSubscription(models.Model):
+    """Tracks a user's active, cancelled, or expired subscription."""
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('pending', 'Pending'),
+        ('cancelled', 'Cancelled'),
+        ('expired', 'Expired'),
+        ('past_due', 'Past Due'),
+    ]
+    PROVIDER_CHOICES = [
+        ('free', 'Free'),
+        ('razorpay', 'Razorpay'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='subscriptions',
+    )
+    plan = models.ForeignKey(
+        SubscriptionPlan,
+        on_delete=models.PROTECT,
+        related_name='subscriptions',
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active', db_index=True)
+    start_date = models.DateTimeField()
+    expiry_date = models.DateTimeField(null=True, blank=True, db_index=True)
+    billing_interval = models.CharField(max_length=16, default='monthly')
+    payment_provider = models.CharField(max_length=24, choices=PROVIDER_CHOICES, default='free')
+    payment_provider_reference = models.CharField(max_length=128, blank=True, db_index=True)
+    cancel_at_period_end = models.BooleanField(default=False)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'status']),
+        ]
+
+    def __str__(self):
+        return f"{self.user} -> {self.plan.code} ({self.status})"
+
+
+class PaymentTransaction(models.Model):
+    """Audit log of Razorpay orders and verified payment transactions."""
+    STATUS_CHOICES = [
+        ('created', 'Created'),
+        ('authorized', 'Authorized'),
+        ('captured', 'Captured'),
+        ('failed', 'Failed'),
+        ('refunded', 'Refunded'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='payment_transactions',
+    )
+    subscription = models.ForeignKey(
+        UserSubscription,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='payments',
+    )
+    plan = models.ForeignKey(
+        SubscriptionPlan,
+        on_delete=models.PROTECT,
+        related_name='payments',
+    )
+    amount_inr = models.PositiveIntegerField()
+    currency = models.CharField(max_length=8, default='INR')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='created', db_index=True)
+    razorpay_order_id = models.CharField(max_length=128, unique=True, null=True, blank=True)
+    razorpay_payment_id = models.CharField(max_length=128, unique=True, null=True, blank=True)
+    razorpay_signature = models.CharField(max_length=256, blank=True)
+    failure_reason = models.TextField(blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user} - ₹{self.amount_inr} ({self.status})"

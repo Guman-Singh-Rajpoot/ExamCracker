@@ -75,6 +75,15 @@ urlpatterns = [
     path('api/admin/questions/<int:pk>/set-status/', views.QuestionSetStatusView.as_view(), name='question-set-status'),
     path('api/admin/questions/import-csv/', views.QuestionCSVImportView.as_view(), name='question-import-csv'),
     path('api/admin/activity/', views.ActivityLogView.as_view(), name='admin-activity'),
+    path('api/admin/plans/<int:pk>/', views.AdminPlanUpdateView.as_view(), name='admin-plan-update'),
+
+    path('api/subscriptions/plans/', views.SubscriptionPlanListView.as_view(), name='subscription-plans'),
+    path('api/subscriptions/current/', views.CurrentSubscriptionView.as_view(), name='subscription-current'),
+    path('api/subscriptions/create-order/', views.CreateRazorpayOrderView.as_view(), name='subscription-create-order'),
+    path('api/subscriptions/verify-payment/', views.VerifyRazorpayPaymentView.as_view(), name='subscription-verify-payment'),
+    path('api/subscriptions/webhook/', views.RazorpayWebhookView.as_view(), name='subscription-webhook'),
+    path('api/subscriptions/cancel/', views.CancelSubscriptionView.as_view(), name='subscription-cancel'),
+    path('api/subscriptions/payments/', views.PaymentHistoryView.as_view(), name='subscription-payments'),
 ]
 
 if settings.DEBUG:

@@ -8,6 +8,7 @@ from ..models import Question, StudentAnswer
 from ..serializers import QuestionReviewSerializer
 from ..grading import grade_question
 from ..services import update_user_progress, update_streak, record_revision_result, coerce_option_ids, coerce_int
+from ..subscription_permissions import check_daily_practice_limit
 
 
 class PracticeSubmitView(APIView):
@@ -24,6 +25,8 @@ class PracticeSubmitView(APIView):
             return Response({'detail': 'No answers submitted.'}, status=status.HTTP_400_BAD_REQUEST)
         if any(not isinstance(a, dict) for a in answers):
             return Response({'detail': 'Each answer must be an object.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        check_daily_practice_limit(request.user, incoming_count=len(answers))
 
         question_ids = [a.get('question') for a in answers]
         questions = {

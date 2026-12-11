@@ -159,6 +159,13 @@ class QuestionViewSet(viewsets.ModelViewSet):
             'options', 'topics', 'subjects', 'examinations')
         if not user.is_admin_role:
             qs = qs.filter(status='published')
+            if self.request.query_params.get('pyq') in ('true', '1'):
+                from ..subscription_permissions import require_plan_feature
+                require_plan_feature(
+                    user,
+                    'can_access_pyq',
+                    'Previous-year questions (PYQs) require Premium or Pro. Upgrade to continue.',
+                )
         else:
             status_param = self.request.query_params.get('status')
             if status_param:
