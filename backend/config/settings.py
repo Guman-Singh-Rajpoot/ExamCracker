@@ -40,6 +40,9 @@ ALLOWED_HOSTS = [
     ).split(",")
     if host.strip()
 ]
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
 
 # --------------------------------------------------
@@ -309,6 +312,7 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = (
         os.environ.get("SECURE_SSL_REDIRECT", "true").lower() == "true"
     )
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]
 
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

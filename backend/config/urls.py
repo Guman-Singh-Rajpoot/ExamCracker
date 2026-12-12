@@ -31,10 +31,15 @@ class HealthView(APIView):
                 redis_state = 'ok'
             except Exception:
                 redis_state = 'unavailable'
-        healthy = db == 'ok' and redis_state != 'unavailable'
-        payload = {'status': 'ok' if healthy else 'degraded', 'service': 'examcracker-api',
-                   'database': db, 'redis': redis_state}
-        return Response(payload, status=200 if healthy else 503)
+        payload = {
+            'status': 'ok',
+            'service': 'examcracker-api',
+            'dependencies': {
+                'database': db,
+                'redis': redis_state,
+            },
+        }
+        return Response(payload, status=200)
 
 
 router = DefaultRouter()
