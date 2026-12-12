@@ -15,7 +15,6 @@ from ..serializers import (
     MockTestSerializer,
 )
 from ..subscription_permissions import check_bookmark_limit
-)
 
 
 class DashboardSummaryView(APIView):
