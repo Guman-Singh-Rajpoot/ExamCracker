@@ -35,7 +35,7 @@ class SubscriptionAndPaymentTests(APITestCase):
             password='StrongPassword123!',
         )
         self.qtype = QuestionType.objects.create(name='MCQ', code='mcq', correct_marks=2.0, negative_marks=0.5)
-        self.diff = DifficultyLevel.objects.create(name='Medium', code='medium', level=2)
+        self.diff = DifficultyLevel.objects.create(name='Medium')
         self.question = Question.objects.create(
             question_text='Sample question?',
             question_type=self.qtype,
