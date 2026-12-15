@@ -25,13 +25,15 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
                   'language', 'target_exam_id']
 
     def create(self, validated_data):
+        from django.db import transaction
         target_exam = validated_data.pop('profile_target_exam', None)
         password = validated_data.pop('password')
-        user = User(**validated_data)
-        user.set_password(password)
-        user.role = 'student'
-        user.save()
-        StudentProfile.objects.create(user=user, target_exam=target_exam)
+        with transaction.atomic():
+            user = User(**validated_data)
+            user.set_password(password)
+            user.role = 'student'
+            user.save()
+            StudentProfile.objects.create(user=user, target_exam=target_exam)
         return user
 
 
