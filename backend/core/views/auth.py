@@ -1,4 +1,6 @@
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from django.contrib.auth import get_user_model
@@ -33,6 +35,24 @@ class LoginView(TokenObtainPairView):
 class ThrottledTokenRefreshView(TokenRefreshView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [AuthRateThrottle]
+
+
+class LogoutView(APIView):
+    """Stateless JWT logout (blacklists refresh token if blacklist app is enabled)."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        refresh_token = request.data.get('refresh') if isinstance(request.data, dict) else None
+        if refresh_token:
+            try:
+                from rest_framework_simplejwt.tokens import RefreshToken
+                token = RefreshToken(refresh_token)
+                if hasattr(token, 'blacklist'):
+                    token.blacklist()
+            except Exception:
+                pass
+        return Response({'detail': 'Successfully logged out.'}, status=status.HTTP_200_OK)
 
 
 class ProfileView(generics.RetrieveUpdateAPIView):

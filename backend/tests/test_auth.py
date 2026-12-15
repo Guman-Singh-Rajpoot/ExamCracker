@@ -124,3 +124,25 @@ def test_student_profile_update(auth_client, user):
     profile = StudentProfile.objects.get(user=user)
     assert profile.daily_practice_target == 25
     assert profile.state == 'Maharashtra'
+
+
+@pytest.mark.django_db
+def test_auth_me_endpoint(auth_client, api_client, user):
+    assert api_client.get('/api/auth/me/').status_code == 401
+    resp = auth_client.get('/api/auth/me/')
+    assert resp.status_code == 200
+    assert resp.data['username'] == user.username
+
+
+@pytest.mark.django_db
+def test_logout_endpoint(api_client):
+    resp = api_client.post('/api/auth/logout/', {}, format='json')
+    assert resp.status_code == 200
+    assert resp.data['detail'] == 'Successfully logged out.'
+
+
+@pytest.mark.django_db
+def test_missing_endpoint_returns_json_404(api_client):
+    resp = api_client.get('/api/nonexistent-endpoint/')
+    assert resp.status_code == 404
+    assert resp.json() == {'detail': 'Not found.'}

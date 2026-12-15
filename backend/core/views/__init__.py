@@ -1,4 +1,4 @@
-from .auth import RegisterView, LoginView, ProfileView, ProfileUpdateView, ThrottledTokenRefreshView
+from .auth import RegisterView, LoginView, LogoutView, ProfileView, ProfileUpdateView, ThrottledTokenRefreshView
 from .bank import (
     ExaminationViewSet, SubjectViewSet, TopicViewSet, SubtopicViewSet,
     QuestionTypeViewSet, DifficultyLevelViewSet, QuestionViewSet, QuestionReportViewSet,
@@ -21,7 +21,7 @@ from .subscriptions import (
 )
 
 __all__ = [
-    'RegisterView', 'LoginView', 'ProfileView', 'ProfileUpdateView', 'ThrottledTokenRefreshView',
+    'RegisterView', 'LoginView', 'LogoutView', 'ProfileView', 'ProfileUpdateView', 'ThrottledTokenRefreshView',
     'ExaminationViewSet', 'SubjectViewSet', 'TopicViewSet', 'SubtopicViewSet',
     'QuestionTypeViewSet', 'DifficultyLevelViewSet', 'QuestionViewSet', 'QuestionReportViewSet',
     'PracticeSubmitView', 'CurrentAffairViewSet',

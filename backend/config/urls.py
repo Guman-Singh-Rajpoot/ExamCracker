@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.http import JsonResponse
 from django.urls import path, include
 from django.views.generic import TemplateView
 from django.conf import settings
@@ -63,7 +64,9 @@ urlpatterns = [
 
     path('api/auth/register/', views.RegisterView.as_view(), name='register'),
     path('api/auth/login/', views.LoginView.as_view(), name='login'),
+    path('api/auth/logout/', views.LogoutView.as_view(), name='logout'),
     path('api/auth/refresh/', views.ThrottledTokenRefreshView.as_view(), name='token-refresh'),
+    path('api/auth/me/', views.ProfileView.as_view(), name='auth-me'),
     path('api/auth/profile/', views.ProfileView.as_view(), name='profile'),
     path('api/auth/profile/student/', views.ProfileUpdateView.as_view(), name='profile-student'),
 
@@ -93,3 +96,10 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+
+def api_not_found(request, exception=None):
+    return JsonResponse({'detail': 'Not found.'}, status=404)
+
+
+handler404 = api_not_found
