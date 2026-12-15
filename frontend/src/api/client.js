@@ -1,13 +1,27 @@
-const rawApiBase = (import.meta.env.VITE_API_BASE ?? "").trim().replace(/\/+$/, "");
-if (rawApiBase && !/^https?:\/\//i.test(rawApiBase)) {
-  console.warn(
-    `[api] VITE_API_BASE ("${rawApiBase}") is missing a protocol (https://). ` +
-      `If this is a Render internal hostname, set the full public URL (e.g. https://examcracker-backend-rkl5.onrender.com).`,
-  );
+const DEFAULT_PROD_API_BASE = "https://examcracker-backend-rkl5.onrender.com";
+
+export function resolveApiBase(rawValue, isProd = Boolean(import.meta.env?.PROD)) {
+  const trimmed = (rawValue ?? "").trim();
+  if (!trimmed) {
+    return isProd ? DEFAULT_PROD_API_BASE : "";
+  }
+  const withProtocol = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed.replace(/^\/+/, "")}`;
+  try {
+    const parsed = new URL(withProtocol);
+    return parsed.origin;
+  } catch {
+    return isProd ? DEFAULT_PROD_API_BASE : "";
+  }
 }
-const API_BASE = rawApiBase && !/^https?:\/\//i.test(rawApiBase)
-  ? `https://${rawApiBase}`
-  : rawApiBase;
+
+export function buildApiUrl(path, base = API_BASE) {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${base}${normalizedPath}`;
+}
+
+export const API_BASE = resolveApiBase(import.meta.env?.VITE_API_BASE);
 
 const STORAGE_KEY = "examcracker.auth";
 
@@ -36,7 +50,7 @@ async function tryRefresh() {
   const stored = getStoredAuth();
   if (!stored?.refresh) return null;
   try {
-    const resp = await fetch(`${API_BASE}/api/auth/refresh/`, {
+    const resp = await fetch(buildApiUrl("/api/auth/refresh/"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh: stored.refresh }),
@@ -61,7 +75,7 @@ export async function api(
 ) {
   const stored = getStoredAuth();
   const doFetch = (token) =>
-    fetch(`${API_BASE}${path}`, {
+    fetch(buildApiUrl(path), {
       method,
       headers: {
         ...(body !== undefined && !(body instanceof FormData)
