@@ -1,4 +1,10 @@
 const rawApiBase = (import.meta.env.VITE_API_BASE ?? "").trim().replace(/\/+$/, "");
+if (rawApiBase && !/^https?:\/\//i.test(rawApiBase)) {
+  console.warn(
+    `[api] VITE_API_BASE ("${rawApiBase}") is missing a protocol (https://). ` +
+      `If this is a Render internal hostname, set the full public URL (e.g. https://examcracker-backend-rkl5.onrender.com).`,
+  );
+}
 const API_BASE = rawApiBase && !/^https?:\/\//i.test(rawApiBase)
   ? `https://${rawApiBase}`
   : rawApiBase;

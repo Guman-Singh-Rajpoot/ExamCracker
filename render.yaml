@@ -41,7 +41,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_BASE
-        fromService:
-          type: web
-          name: examcracker-backend
-          property: host
+        value: "https://examcracker-backend-rkl5.onrender.com"
