@@ -71,6 +71,10 @@ urlpatterns = [
     path('api/auth/profile/student/', views.ProfileUpdateView.as_view(), name='profile-student'),
 
     path('api/practice/submit/', views.PracticeSubmitView.as_view(), name='practice-submit'),
+    path('api/exam-categories/', views.ExamCategoryListView.as_view(), name='exam-categories'),
+    path('api/ai/generate-questions/', views.AIGenerateQuestionsView.as_view(), name='ai-generate-questions'),
+    path('api/ai/jobs/', views.AIJobListView.as_view(), name='ai-jobs'),
+    path('api/ai/jobs/<int:pk>/', views.AIJobDetailView.as_view(), name='ai-job-detail'),
 
     path('api/dashboard/summary/', views.DashboardSummaryView.as_view(), name='dashboard-summary'),
     path('api/revision/incorrect/', views.IncorrectNotebookView.as_view(), name='revision-incorrect'),

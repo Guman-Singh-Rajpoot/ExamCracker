@@ -57,6 +57,7 @@ class StudentProfile(models.Model):
 class Examination(models.Model):
     name = models.CharField(max_length=120, unique=True)
     code = models.CharField(max_length=30, unique=True)
+    slug = models.SlugField(max_length=80, blank=True, db_index=True)
     category = models.CharField(max_length=30, choices=EXAM_CATEGORY_CHOICES, default='other')
     conducting_body = models.CharField(max_length=200, blank=True)
     official_url = models.URLField(blank=True)
@@ -168,6 +169,9 @@ class CurrentAffair(models.Model):
     publication_date = models.DateField(null=True, blank=True)
     source = models.CharField(max_length=200)
     source_url = models.URLField(blank=True)
+    category = models.CharField(max_length=50, default='national', db_index=True)
+    important_facts = models.TextField(blank=True)
+    content_hash = models.CharField(max_length=64, blank=True, db_index=True)
     exam_relevance = models.CharField(max_length=500, blank=True, help_text='Which exams/topics this item matters for')
     topics = models.ManyToManyField(Topic, related_name='current_affairs', blank=True)
     is_published = models.BooleanField(default=True)
@@ -197,6 +201,20 @@ class Question(models.Model):
     is_pyq = models.BooleanField(default=False, db_index=True)
     image = models.ImageField(upload_to='questions/', null=True, blank=True)
     status = models.CharField(max_length=20, choices=QUESTION_STATUS_CHOICES, default='draft', db_index=True)
+    source_type = models.CharField(
+        max_length=20,
+        choices=[
+            ('official_pyq', 'Official PYQ'),
+            ('licensed', 'Licensed'),
+            ('admin_verified', 'Admin Verified'),
+            ('ai_generated', 'AI Generated'),
+        ],
+        default='admin_verified',
+        db_index=True,
+    )
+    language = models.CharField(max_length=10, default='en')
+    content_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    ai_generated_at = models.DateTimeField(null=True, blank=True)
     source = models.CharField(max_length=300, blank=True)
     source_url = models.URLField(blank=True)
     is_sample = models.BooleanField(default=False, help_text='True for development seed data')
@@ -493,3 +511,84 @@ class PaymentTransaction(models.Model):
 
     def __str__(self):
         return f"{self.user} - ₹{self.amount_inr} ({self.status})"
+
+
+class CurrentAffairSource(models.Model):
+    name = models.CharField(max_length=150, unique=True)
+    url = models.URLField()
+    feed_url = models.URLField(blank=True)
+    category = models.CharField(max_length=50, default='national')
+    is_official = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    last_status = models.CharField(max_length=40, default='pending')
+    last_error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class ContentImportJob(models.Model):
+    uploaded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='import_jobs')
+    file_name = models.CharField(max_length=255)
+    total_rows = models.IntegerField(default=0)
+    imported_rows = models.IntegerField(default=0)
+    rejected_rows = models.IntegerField(default=0)
+    errors_json = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=30, default='completed')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.file_name} ({self.imported_rows}/{self.total_rows})"
+
+
+class AIQuestionGeneration(models.Model):
+    current_affair = models.ForeignKey(CurrentAffair, on_delete=models.CASCADE, related_name='ai_generations')
+    provider = models.CharField(max_length=50, default='gemini')
+    generated_count = models.IntegerField(default=0)
+    status = models.CharField(max_length=30, default='pending_review')
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"AI Gen for CA#{self.current_affair_id} ({self.generated_count})"
+
+
+class QuestionGenerationJob(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('processing', 'Processing'),
+        ('completed', 'Completed'),
+        ('failed', 'Failed'),
+        ('awaiting_review', 'Awaiting Admin Review'),
+    ]
+    examination = models.ForeignKey(Examination, on_delete=models.CASCADE, related_name='generation_jobs')
+    subject = models.ForeignKey(Subject, on_delete=models.SET_NULL, null=True, blank=True)
+    topic = models.ForeignKey(Topic, on_delete=models.SET_NULL, null=True, blank=True)
+    difficulty = models.CharField(max_length=20, default='Medium')
+    question_type = models.CharField(max_length=30, default='single_choice')
+    language = models.CharField(max_length=10, default='en')
+    requested_count = models.IntegerField(default=5)
+    generated_count = models.IntegerField(default=0)
+    provider = models.CharField(max_length=30, default='openai')
+    model_name = models.CharField(max_length=80, blank=True)
+    status = models.CharField(max_length=25, choices=STATUS_CHOICES, default='pending', db_index=True)
+    error_message = models.TextField(blank=True)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='ai_jobs')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Job#{self.id} {self.examination.name} ({self.status})"

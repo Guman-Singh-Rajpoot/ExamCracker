@@ -211,3 +211,96 @@ class ActivityLogView(APIView):
              'changes': a.changes, 'created_at': a.created_at.isoformat()}
             for a in activities
         ])
+
+
+class AIGenerateQuestionsView(APIView):
+    """Admin endpoint to trigger AI question generation."""
+    permission_classes = [IsAdminRole]
+
+    def post(self, request):
+        from ..models import Examination, QuestionGenerationJob, Subject, Topic
+        from ..services_ai import run_generation_job
+
+        exam_id = request.data.get('examination')
+        if not exam_id:
+            return Response({'detail': 'examination is required.'}, status=400)
+        exam = Examination.objects.filter(id=exam_id).first()
+        if not exam:
+            return Response({'detail': 'Examination not found.'}, status=404)
+
+        subject = Subject.objects.filter(id=request.data.get('subject')).first() if request.data.get('subject') else None
+        topic = Topic.objects.filter(id=request.data.get('topic')).first() if request.data.get('topic') else None
+        count = max(1, min(int(request.data.get('count', 5)), 25))
+
+        job = QuestionGenerationJob.objects.create(
+            examination=exam,
+            subject=subject,
+            topic=topic,
+            difficulty=request.data.get('difficulty', 'Medium'),
+            question_type=request.data.get('question_type', 'single_choice'),
+            language=request.data.get('language', 'en'),
+            requested_count=count,
+            provider=request.data.get('provider', 'openai'),
+            created_by=request.user,
+        )
+        run_generation_job(job.id)
+        job.refresh_from_db()
+        return Response({
+            'id': job.id,
+            'status': job.status,
+            'provider': job.provider,
+            'model_name': job.model_name,
+            'requested_count': job.requested_count,
+            'generated_count': job.generated_count,
+            'error_message': job.error_message,
+        }, status=201 if job.status != 'failed' else 200)
+
+
+class AIJobListView(APIView):
+    permission_classes = [IsAdminRole]
+
+    def get(self, request):
+        from ..models import QuestionGenerationJob
+        jobs = QuestionGenerationJob.objects.select_related('examination', 'subject', 'topic')[:50]
+        return Response([
+            {
+                'id': j.id,
+                'examination_name': j.examination.name,
+                'subject_name': j.subject.name if j.subject else None,
+                'topic_name': j.topic.name if j.topic else None,
+                'difficulty': j.difficulty,
+                'question_type': j.question_type,
+                'language': j.language,
+                'provider': j.provider,
+                'model_name': j.model_name,
+                'requested_count': j.requested_count,
+                'generated_count': j.generated_count,
+                'status': j.status,
+                'error_message': j.error_message,
+                'created_at': j.created_at,
+            }
+            for j in jobs
+        ])
+
+
+class AIJobDetailView(APIView):
+    permission_classes = [IsAdminRole]
+
+    def get(self, request, pk):
+        from ..models import QuestionGenerationJob
+        j = QuestionGenerationJob.objects.select_related('examination', 'subject', 'topic').filter(id=pk).first()
+        if not j:
+            return Response({'detail': 'Job not found.'}, status=404)
+        return Response({
+            'id': j.id,
+            'examination_name': j.examination.name,
+            'subject_name': j.subject.name if j.subject else None,
+            'topic_name': j.topic.name if j.topic else None,
+            'status': j.status,
+            'provider': j.provider,
+            'model_name': j.model_name,
+            'requested_count': j.requested_count,
+            'generated_count': j.generated_count,
+            'error_message': j.error_message,
+            'created_at': j.created_at,
+        })

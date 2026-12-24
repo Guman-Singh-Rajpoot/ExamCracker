@@ -127,7 +127,10 @@ export const endpoints = {
   updateStudentProfile: (payload) =>
     api("/api/auth/profile/student/", { method: "PATCH", body: payload }),
 
+  examCategories: () => api(`/api/exam-categories/`),
   examinations: (params = "") => api(`/api/examinations/${params}`),
+  aiGenerateQuestions: (body) => api(`/api/ai/generate-questions/`, { method: "POST", body }),
+  aiJobs: () => api(`/api/ai/jobs/`),
   subjects: (params = "") => api(`/api/subjects/${params}`),
   topics: (params = "") => api(`/api/topics/${params}`),
   questionTypes: () => api("/api/question-types/"),

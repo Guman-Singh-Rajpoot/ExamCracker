@@ -34,3 +34,6 @@ __all__ = [
     'VerifyRazorpayPaymentView', 'RazorpayWebhookView', 'CancelSubscriptionView',
     'PaymentHistoryView', 'AdminPlanUpdateView',
 ]
+
+from .bank import ExamCategoryListView
+from .admin import AIGenerateQuestionsView, AIJobListView, AIJobDetailView

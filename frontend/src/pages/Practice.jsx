@@ -23,11 +23,13 @@ export default function Practice() {
 
 function PracticeBuilder() {
   const navigate = useNavigate();
+  const [categories, setCategories] = useState([]);
   const [exams, setExams] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [topics, setTopics] = useState([]);
   const [types, setTypes] = useState([]);
   const [filters, setFilters] = useState({
+    category: "",
     examination: "",
     subject: "",
     topic: "",
@@ -41,12 +43,14 @@ function PracticeBuilder() {
   useEffect(() => {
     setLoading(true);
     Promise.all([
-      endpoints.examinations(),
+      endpoints.examCategories(),
+      endpoints.examinations("?page_size=100"),
       endpoints.subjects("?page_size=100"),
       endpoints.questionTypes(),
       endpoints.difficultyLevels(),
     ])
-      .then(([ex, su, qt]) => {
+      .then(([cats, ex, su, qt]) => {
+        setCategories(cats.results ?? cats);
         setExams(ex.results ?? ex);
         setSubjects(su.results ?? su);
         setTypes(qt.results ?? qt);
@@ -57,6 +61,16 @@ function PracticeBuilder() {
         setLoading(false);
       });
   }, []);
+
+  useEffect(() => {
+    const q = filters.examination
+      ? `?examination=${filters.examination}&page_size=100`
+      : "?page_size=100";
+    endpoints
+      .subjects(q)
+      .then((d) => setSubjects(d.results ?? d))
+      .catch(() => setSubjects([]));
+  }, [filters.examination]);
 
   useEffect(() => {
     if (filters.subject) {

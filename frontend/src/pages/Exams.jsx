@@ -5,14 +5,14 @@ import { ErrorState } from "./Dashboard";
 import Icon from "../components/Icon";
 
 const CATEGORY_NAMES = {
-  civil_services: "Government & Civil Services",
+  upsc: "UPSC Examinations",
   ssc: "SSC Examinations",
-  banking: "Banking Examinations",
-  railways: "Railway Examinations",
+  banking: "Banking & Insurance",
+  railway: "Railway (RRB / RPF)",
   defence: "Defence Examinations",
-  teaching: "Teaching Examinations",
-  police: "State Police Examinations",
-  other: "Other Government Recruitment",
+  teaching: "Teaching (CTET / TET / NET)",
+  state: "State Government Exams",
+  other: "Other Competitive Exams",
 };
 
 export default function Exams() {

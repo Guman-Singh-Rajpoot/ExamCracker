@@ -35,7 +35,8 @@ class ExaminationViewSet(viewsets.ModelViewSet):
         search = self.request.query_params.get('search')
         if search:
             qs = qs.filter(name__icontains=search)
-        if not self.request.user.is_admin_role:
+        user = self.request.user
+        if not (user.is_authenticated and user.is_admin_role):
             qs = qs.filter(is_active=True)
         return qs.order_by('category', 'order', 'name')
 
@@ -229,3 +230,28 @@ class QuestionReportViewSet(viewsets.ModelViewSet):
         if self.action in ('update', 'partial_update', 'destroy'):
             return [IsAdminRole()]
         return [IsAuthenticated()]
+
+
+from rest_framework.permissions import AllowAny
+from rest_framework.views import APIView
+
+
+class ExamCategoryListView(APIView):
+    """Publicly list examination categories with exam and verified question counts."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        from ..models import EXAM_CATEGORY_CHOICES
+        rows = []
+        for code, label in EXAM_CATEGORY_CHOICES:
+            exams = Examination.objects.filter(category=code, is_active=True)
+            q_count = Question.objects.filter(
+                examinations__category=code, status='published'
+            ).distinct().count()
+            rows.append({
+                'code': code,
+                'name': label,
+                'exam_count': exams.count(),
+                'question_count': q_count,
+            })
+        return Response(rows)
