@@ -99,23 +99,22 @@ function PracticeBuilder() {
   );
   if (error) return <ErrorState message={error} onRetry={() => window.location.reload()} />;
 
-  const grouped = exams.reduce((acc, e) => {
-    (acc[e.category] = acc[e.category] || []).push(e);
-    return acc;
-  }, {});
+  const visibleExams = filters.category
+    ? exams.filter((e) => e.category === filters.category)
+    : exams;
 
-  const categoryNames = {
-    civil_services: "Government & Civil Services",
-    ssc: "SSC Examinations",
-    banking: "Banking Examinations",
-    railways: "Railway Examinations",
-    defence: "Defence Examinations",
-    teaching: "Teaching",
-    police: "State Police",
-    other: "Other",
+  const set = (k) => (e) => {
+    const val = e.target.value;
+    if (k === "category") {
+      setFilters({ ...filters, category: val, examination: "", subject: "", topic: "" });
+    } else if (k === "examination") {
+      setFilters({ ...filters, examination: val, subject: "", topic: "" });
+    } else if (k === "subject") {
+      setFilters({ ...filters, subject: val, topic: "" });
+    } else {
+      setFilters({ ...filters, [k]: val });
+    }
   };
-
-  const set = (k) => (e) => setFilters({ ...filters, [k]: e.target.value });
 
   const selectFilter = (label, value, onChange, children) => (
     <div>
@@ -140,17 +139,28 @@ function PracticeBuilder() {
       </div>
       <Card className="p-6 sm:p-8 grid sm:grid-cols-2 gap-6">
         {selectFilter(
+          "Exam Category",
+          filters.category,
+          set("category"),
+          <>
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name} ({c.exam_count})
+              </option>
+            ))}
+          </>,
+        )}
+        {selectFilter(
           "Examination",
           filters.examination,
           set("examination"),
           <>
-            <option value="">All examinations</option>
-            {Object.keys(grouped).map((cat) => (
-              <optgroup key={cat} label={categoryNames[cat] || cat}>
-                {grouped[cat].map((e) => (
-                  <option key={e.id} value={e.id}>{e.name}</option>
-                ))}
-              </optgroup>
+            <option value="">
+              {visibleExams.length ? "All examinations" : "No examinations found in this category"}
+            </option>
+            {visibleExams.map((e) => (
+              <option key={e.id} value={e.id}>{e.name}</option>
             ))}
           </>,
         )}
